@@ -472,7 +472,8 @@
     #standMarka .stand-marka-ad { font-size: 24px; font-weight: 900; line-height: 1.05; letter-spacing: 0.06em; }
     #standMarka .stand-marka-alt { font-size: 11.5px; line-height: 1.22; color: rgba(209, 250, 229, 0.92); margin-top: 2px; }
     /* V5.0: ziyaretçi kopyasında marka satırı (logo + DENET + alt başlık) telefonda da görünür */
-    html.ziyaretci:not(.stand) #standMarka { display: flex; align-items: center; gap: 10px; margin-bottom: 10px; }
+    /* V5.0: marka satırı (logo + DENET + alt başlık) APK ve ziyaretçi telefon düzeninde de görünür */
+    html:not(.stand) #standMarka { display: flex; align-items: center; gap: 10px; margin-bottom: 10px; }
     /* Üst bilgi: geliştirici + sürüm tek satır, altında rejim rozeti, mod ve son veri */
     html.stand #ustBilgiSatiri { flex-direction: column-reverse; align-items: stretch; gap: 5px; margin-top: 7px; }
     html.stand #ustBilgiSag { flex-direction: row; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 5px 8px; }
@@ -703,7 +704,7 @@
             <span class="yapimci-ad">İlker TÜRKAY</span>
           </div>
           <!-- V4.9.5: sürüm etiketi eylem satırından buraya alındı (eylem satırı tek sıraya sığsın) -->
-          <span class="text-xs italic text-emerald-100/85 font-normal tracking-wide whitespace-nowrap" id="surumEtiketi">v5.0</span>
+          <span class="text-xs italic text-emerald-100/85 font-normal tracking-wide whitespace-nowrap" id="surumEtiketi">v5.0.1</span>
         </div>
       </div>
 
@@ -1952,7 +1953,7 @@ Ayd:78(05-20)  P:1013</pre>
               <li>Uygulamada <b>"Size gönderilen kodu yapıştırın"</b> kutusuna yapıştırın ve <b>Etkinleştir</b>'e dokunun.</li>
             </ol>
             <p>Etkinleştirme bir kez yapılır. Kimin adına ve hangi tarihe kadar etkinleştirildiğini <b>Ayarlar</b> sekmesinin en üstünde görebilirsiniz.</p>
-            <p>🛡️ <b>Yönetici sürümü:</b> Geliştiricinin kendi telefonunda kullandığı ayrı APK'dır (ana ekranda <b>"DENET Yönetici"</b> adıyla görünür). Kod istemez; başlıkta <b>"v5.0 · Yönetici"</b> yazar. Bu APK yalnızca geliştiricide kalır, öğrencilere dağıtılmaz.</p>
+            <p>🛡️ <b>Yönetici sürümü:</b> Geliştiricinin kendi telefonunda kullandığı ayrı APK'dır (ana ekranda <b>"DENET Yönetici"</b> adıyla görünür). Kod istemez; başlıkta <b>"v5.0.1 · Yönetici"</b> yazar. Bu APK yalnızca geliştiricide kalır, öğrencilere dağıtılmaz.</p>
             <div class="kilavuz-uyari">⚠️ <b>Yeni kod gereken durumlar:</b> telefonunuzu değiştirdiğinizde, telefonu fabrika ayarlarına döndürdüğünüzde veya kodun bitiş tarihi geçtiğinde. Bu durumlarda ekrandaki yeni Kurulum Kimliği'ni geliştiriciye yeniden gönderin.</div>
           </div>
         </details>
@@ -3341,7 +3342,7 @@ Ayd:78(05-20)  P:1013</pre>
       if (ZIYARETCI_SURUMU && !capYerelMi()) {
         lisansBilgisi = { ad: 'Ziyaretçi', bitis: '0', kimlik, ziyaretci: true };
         const etiket = document.getElementById('surumEtiketi');
-        if (etiket) etiket.textContent = 'v5.0 · COP31';
+        if (etiket) etiket.textContent = 'v5.0.1 · COP31';
         try { if (!localStorage.getItem(DIL_DEPO)) localStorage.setItem(DIL_DEPO, 'en'); } catch (e) {}
         ziyaretciKur();
         dilBaslat();
@@ -3357,7 +3358,7 @@ Ayd:78(05-20)  P:1013</pre>
       if (yoneticiSurumu) {  // V4.5: geliştiricinin kendi APK'si
         lisansBilgisi = { ad: 'Yönetici', bitis: '0', kimlik, yonetici: true };
         const etiket = document.getElementById('surumEtiketi');
-        if (etiket) etiket.textContent = 'v5.0 · Yönetici';
+        if (etiket) etiket.textContent = 'v5.0.1 · Yönetici';
         const tasima = document.getElementById('tasimaSatiri');
         if (tasima) tasima.classList.remove('hidden');
         dilBaslat();  // V4.9: dil düğmesi yalnız yönetici sürümünde

@@ -3133,3 +3133,34 @@ window.DIL_EN_KATALOG = {
   "Llewellyn, D. ve ark. (2020). Increasing levels of supplemental LED light enhances the rate of flower development of greenhouse-grown cut gerbera but does not affect flower size and quality. Agronomy (ön baskı).": "Llewellyn, D. et al. (2020). Increasing levels of supplemental LED light enhances the rate of flower development of greenhouse-grown cut gerbera but does not affect flower size and quality. Agronomy (preprint).",
   "Troe ve ark. (2017). Influence of temperature and humidity in blooming phenophase concerning on fruit set in some table grapes (Vitis vinifera L.). Dergi bilgisi aramada yok.": "Troe et al. (2017). Influence of temperature and humidity in blooming phenophase concerning on fruit set in some table grapes (Vitis vinifera L.). Journal details not found in search.",
 };
+
+// Kaynak denetimi (11.11.2026): kaynağı geçersiz bulunup C'ye düşürülen değerlerin notları
+Object.assign(window.DIL_EN_KATALOG, {
+ "Kaynağı geçersiz bulunduğu için C'ye düşürüldü.": "Downgraded to C because its source was found invalid.",
+ "Tohum yatağı nemi (Kaynağı geçersiz bulunduğu için C'ye düşürüldü.)": "Seedbed moisture (Downgraded to C because its source was found invalid.)",
+ "Gece nemi (Kaynağı geçersiz bulunduğu için C'ye düşürüldü.)": "Night humidity (Downgraded to C because its source was found invalid.)",
+ "Fotosentez nemi (Kaynağı geçersiz bulunduğu için C'ye düşürüldü.)": "Humidity for photosynthesis (Downgraded to C because its source was found invalid.)",
+ "Meyve olgunlaşma gündüzü (Kaynağı geçersiz bulunduğu için C'ye düşürüldü.)": "Fruit ripening day temperature (Downgraded to C because its source was found invalid.)",
+ "Kadeh kuruma nemi (Kaynağı geçersiz bulunduğu için C'ye düşürüldü.)": "Humidity for husk drying (Downgraded to C because its source was found invalid.)",
+ "Serin gece (Kaynağı geçersiz bulunduğu için C'ye düşürüldü.)": "Cool night (Downgraded to C because its source was found invalid.)",
+ "Tohum nemi (Kaynağı geçersiz bulunduğu için C'ye düşürüldü.)": "Seed moisture (Downgraded to C because its source was found invalid.)",
+ "Karanlıkta çimlenme (Kaynağı geçersiz bulunduğu için C'ye düşürüldü.)": "Germination in darkness (Downgraded to C because its source was found invalid.)",
+ "Çıkış öncesi DLI gerekmez (Kaynağı geçersiz bulunduğu için C'ye düşürüldü.)": "No DLI needed before emergence (Downgraded to C because its source was found invalid.)",
+ "Sapa kalkmayı önleyen serin gece (Kaynağı geçersiz bulunduğu için C'ye düşürüldü.)": "Cool night that prevents bolting (Downgraded to C because its source was found invalid.)",
+ "Mildiyö önleyici hava nemi (Kaynağı geçersiz bulunduğu için C'ye düşürüldü.)": "Air humidity that prevents downy mildew (Downgraded to C because its source was found invalid.)",
+ "Etli yaprak gecesi (Kaynağı geçersiz bulunduğu için C'ye düşürüldü.)": "Night for fleshy leaves (Downgraded to C because its source was found invalid.)",
+ "Yaprak tazelik nemi (Kaynağı geçersiz bulunduğu için C'ye düşürüldü.)": "Humidity for leaf freshness (Downgraded to C because its source was found invalid.)",
+ "Gece nem dengesi (Kaynağı geçersiz bulunduğu için C'ye düşürüldü.)": "Night humidity balance (Downgraded to C because its source was found invalid.)",
+ "Çimlenme gündüz sıcaklığı (Kaynağı geçersiz bulunduğu için C'ye düşürüldü.)": "Germination day temperature (Downgraded to C because its source was found invalid.)",
+ "Gece sıcaklığı (Kaynağı geçersiz bulunduğu için C'ye düşürüldü.)": "Night temperature (Downgraded to C because its source was found invalid.)",
+ "Çiçeklenmeyi geciktiren serin gece (Kaynağı geçersiz bulunduğu için C'ye düşürüldü.)": "Cool night that delays flowering (Downgraded to C because its source was found invalid.)",
+ "Aroma koruma serinliği (Kaynağı geçersiz bulunduğu için C'ye düşürüldü.)": "Coolness to preserve aroma (Downgraded to C because its source was found invalid.)",
+ "Hasat nemi (Kaynağı geçersiz bulunduğu için C'ye düşürüldü.)": "Harvest humidity (Downgraded to C because its source was found invalid.)",
+ "Toprak çıkış nemi (Kaynağı geçersiz bulunduğu için C'ye düşürüldü.)": "Soil emergence humidity (Downgraded to C because its source was found invalid.)",
+ "Gövde uzama sıcaklığı (Kaynağı geçersiz bulunduğu için C'ye düşürüldü.)": "Stem elongation temperature (Downgraded to C because its source was found invalid.)",
+ "Baş bağlamayı önleyen serin gece (Kaynağı geçersiz bulunduğu için C'ye düşürüldü.)": "Cool night that prevents bulbing (Downgraded to C because its source was found invalid.)",
+ "Gece serinliği (Kaynağı geçersiz bulunduğu için C'ye düşürüldü.)": "Cool night (Downgraded to C because its source was found invalid.)",
+ "Tazelik nemi (Kaynağı geçersiz bulunduğu için C'ye düşürüldü.)": "Humidity for freshness (Downgraded to C because its source was found invalid.)",
+ "Gündüz bağıl nemi (Kaynağı geçersiz bulunduğu için C'ye düşürüldü.)": "Day relative humidity (Downgraded to C because its source was found invalid.)",
+ "Gece bağıl nemi (Kaynağı geçersiz bulunduğu için C'ye düşürüldü.)": "Night relative humidity (Downgraded to C because its source was found invalid.)"
+});
