@@ -8412,8 +8412,8 @@ ${state.sensorArizaRiski ? "DİKKAT: En az bir sensör arızalı (kanopi sıcakl
       dilDugmeYaz();
       let tercih = null;
       try { tercih = localStorage.getItem(DIL_DEPO); } catch (e) {}
-      // V4.9.8: stand düzeninde (yatay geniş ekran) kayıtlı dil tercihi yoksa İngilizce başlar; düğmeyle Türkçeye dönülür
-      if (tercih === 'en' || (tercih === null && standAcik)) dilUygula('en');
+      // Varsayılan dil Türkçedir; kullanıcı daha önce İngilizce seçtiyse (veya COP31 ziyaretçi sürümüyse) İngilizce açılır
+      if (tercih === 'en') dilUygula('en');
     }
 
     lisansKapisi();  // V4.4: geçerli kişiye özel kod yoksa tam ekran etkinleştirme penceresi

@@ -1,9 +1,11 @@
-const CACHE_NAME = 'iklim-kontrol-cache-v31';  // V5.0.1+ (imzalı Yönetici etkinleştirme kodu desteği, Kodu değiştir; önceki: v30 V5.0 DENET adı ve ikonu)
+const CACHE_NAME = 'iklim-kontrol-cache-v33';  // V5.0.1+ (geniş ekranda varsayılan dil Türkçe; önceki: v32 localhost PWA çevrimdışı ikon ve cihaz origin geçişi)
 const ASSETS = [
   './',
   './index.html',
   './manifest.json',
   './icon.svg',
+  './icon-192.png',
+  './icon-512.png',
   './bitki_katalogu.json',  // V4.9: Yetiştirme Rehberi kataloğu ayrı dosya (çevrimdışı da açılsın)
   './dil_en.js',            // V4.9: İngilizce sözlük (yönetici sürümündeki dil düğmesi)
   './dil_en_katalog.js'     // V4.9: bitki kataloğunun İngilizcesi
@@ -27,8 +29,8 @@ self.addEventListener('activate', event => {
 self.addEventListener('fetch', event => {
   const req = event.request;
   if (req.method !== 'GET') return;
-  // ThingSpeak veya yerel cihaz API isteklerini her zaman ağdan çek
-  if (req.url.includes('api.thingspeak.com') || req.url.includes('/backup_json') || req.url.includes('/ts/channels/')) {  // V4.9.9: ziyaretçi aracısı (canlı veri önbelleğe girmez)
+  // ThingSpeak veya yerel cihaz API isteklerini her zaman ağdan çek (farklı origin asla önbelleğe düşmez)
+  if (new URL(req.url).origin !== self.location.origin || req.url.includes('api.thingspeak.com') || req.url.includes('/backup_json') || req.url.includes('/ts/channels/')) {
     return;
   }
   // Network-first (önce güncel dosyayı çek, çevrimdışıysa önbellekten sun)
