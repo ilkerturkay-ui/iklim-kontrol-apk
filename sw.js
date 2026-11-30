@@ -1,4 +1,4 @@
-const CACHE_NAME = 'iklim-kontrol-cache-v33';  // V5.0.1+ (geniş ekranda varsayılan dil Türkçe; önceki: v32 localhost PWA çevrimdışı ikon ve cihaz origin geçişi)
+const CACHE_NAME = 'iklim-kontrol-cache-v35';  // V5.0.1+ (kare kod varsayılanı öğrenci uygulaması adresi; önceki: v34 COP31 etiketi kaldırıldı)
 const ASSETS = [
   './',
   './index.html',

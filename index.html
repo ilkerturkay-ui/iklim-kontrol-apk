@@ -779,7 +779,7 @@
       <!-- V4.9.8: Stand düzeni - yeşil bandın alt alanında kare kod ve ekran araçları (telefon düzeninde gizli) -->
       <div id="standQr">
         <div class="stand-qr-govde">
-          <div class="stand-qr-baslik">📱 Telefonunuzda açın</div>
+          <div class="stand-qr-baslik">📱 Uygulamayı yükle</div>
           <button type="button" id="standQrKutu" class="stand-qr-kutu" onclick="standQrBuyut(true)" title="Kare kodu büyüt" aria-label="Kare kodu büyüt"></button>
         </div>
         <div class="stand-arac">
@@ -1815,12 +1815,12 @@ Ayd:78(05-20)  P:1013</pre>
 
           <!-- V4.9.8: stand düzeni (yatay geniş ekran) ve ziyaretçi kare kodu -->
           <details class="ayr-ac">
-            <summary><span>🖥️ Yatay Ekran Düzeni ve Kare Kod<span class="ayr-alt">Dizüstü, tablet veya TV'ye yansıtma için; sol bantta ziyaretçi kare kodu</span></span></summary>
+            <summary><span>🖥️ Yatay Ekran Düzeni ve Kare Kod<span class="ayr-alt">Dizüstü, tablet veya TV'ye yansıtma için; sol bantta öğrenci uygulaması kare kodu</span></span></summary>
             <div class="space-y-2.5">
               <div>
                 <label class="block text-xs text-[var(--muted-foreground)] mb-1" for="cfgStandQr">Kare kodun açacağı adres</label>
-                <input type="url" id="cfgStandQr" placeholder="https://iklim.130-61-128-190.sslip.io/" onchange="standQrAdresiKaydet(this.value)" class="w-full px-2.5 py-1.5 rounded-xl text-xs bg-[var(--card)] border border-[var(--border)] text-[var(--foreground)]" />
-                <p class="text-xs text-[var(--muted-foreground)] mt-1">Boş bırakılırsa varsayılan ziyaretçi adresi kullanılır. Adres https:// ile başlamalıdır.</p>
+                <input type="url" id="cfgStandQr" placeholder="https://ilkerturkay-ui.github.io/iklim-kontrol-apk/" onchange="standQrAdresiKaydet(this.value)" class="w-full px-2.5 py-1.5 rounded-xl text-xs bg-[var(--card)] border border-[var(--border)] text-[var(--foreground)]" />
+                <p class="text-xs text-[var(--muted-foreground)] mt-1">Boş bırakılırsa varsayılan öğrenci uygulaması adresi kullanılır. Adres https:// ile başlamalıdır.</p>
               </div>
               <div class="flex flex-wrap gap-2">
                 <button type="button" onclick="standKapatAc(true)" class="px-3 py-2 rounded-xl text-xs font-bold bg-emerald-600 text-white hover:bg-emerald-700 transition">🖥️ Yatay ekran düzenini aç</button>
@@ -2361,7 +2361,7 @@ Ayd:78(05-20)  P:1013</pre>
   <button type="button" id="standGeriDon" onclick="standKapatAc(true)" title="Yatay ekran düzeni">🖥️ <span>Yatay ekran düzeni</span></button>
   <!-- V4.9.8: Kare kodun tam ekran büyütülmüş hali (dokununca kapanır) -->
   <div id="standQrBuyuk" onclick="standQrBuyut(false)" role="dialog" aria-label="Kare kod">
-    <div class="stand-qr-buyuk-baslik">📱 Telefonunuzda açın</div>
+    <div class="stand-qr-buyuk-baslik">📱 DENET Öğrenci Uygulamasını Yükle</div>
     <div id="standQrBuyukKutu" class="stand-qr-buyuk-kutu"></div>
     <div id="standQrBuyukAdres" class="stand-qr-buyuk-adres" data-dil-yok></div>
     <div class="stand-qr-buyuk-not">Kapatmak için dokunun</div>
@@ -3217,7 +3217,7 @@ Ayd:78(05-20)  P:1013</pre>
       const el = document.getElementById('lisansSatiri');
       if (!el || !lisansBilgisi) return;
       if (lisansBilgisi.ziyaretci) {
-        el.textContent = 'COP31 ziyaretçi sürümü · Etkinleştirme kodu gerekmez. Demo (benzetim) verisiyle çalışır.';
+        el.textContent = 'Ziyaretçi sürümü · Etkinleştirme kodu gerekmez. Demo (benzetim) verisiyle çalışır.';
         return;
       }
       const degistirBtn = ' <button type="button" onclick="lisansKoduDegistir()" style="margin-left:6px;text-decoration:underline;cursor:pointer;font-weight:600;color:#0ea5e9;background:none;border:0;padding:0;font-size:inherit;">Kodu değiştir</button>';
@@ -3372,7 +3372,7 @@ Ayd:78(05-20)  P:1013</pre>
       if (ZIYARETCI_SURUMU && !capYerelMi()) {
         lisansBilgisi = { ad: 'Ziyaretçi', bitis: '0', kimlik, ziyaretci: true };
         const etiket = document.getElementById('surumEtiketi');
-        if (etiket) etiket.textContent = 'v5.0.1 · COP31';
+        if (etiket) etiket.textContent = 'v5.0.1 · Ziyaretçi';
         try { if (!localStorage.getItem(DIL_DEPO)) localStorage.setItem(DIL_DEPO, 'en'); } catch (e) {}
         ziyaretciKur();
         dilBaslat();
@@ -4191,7 +4191,7 @@ Ayd:78(05-20)  P:1013</pre>
       const agSatiri = agMetni.length <= 17 ? `Ag:${agMetni}` : agMetni;
       let s0 = dilim === 0 ? ipMetni : (dilim === 1 ? agSatiri : `${ayar.mdnsAdi}.local`);
       // V4.9.9: ziyaretçi kopyasında gerçek IP/ağ adı gösterilmez (aracı da bunları göndermez); sabit, zararsız metinler dönüşür
-      if (ziyaretciMi() && !demo) s0 = ['COP31 - LIVE VIEW', 'READ-ONLY VIEW', 'Plant Growth Room'][dilim];
+      if (ziyaretciMi() && !demo) s0 = ['DENET - LIVE VIEW', 'READ-ONLY VIEW', 'Plant Growth Room'][dilim];
       // V4.9 (firmware 4.7.4 ile aynı): ilk satır 20 sütunda ortalanır
       const s0Kes = s0.slice(0, 20);
       const row0 = formatLcd20(' '.repeat(Math.floor((20 - s0Kes.length) / 2)) + s0Kes);
@@ -7990,7 +7990,7 @@ ${state.sensorArizaRiski ? "DİKKAT: En az bir sensör arızalı (kanopi sıcakl
     // alanında ziyaretçiler için kare kod durur; sayfa başlığı ve uyarılar sağ sütunun üstüne (#standUst) taşınır.
     // Arayüz sabit bir tasarım genişliğine göre ölçeklenir (CSS zoom): Windows ölçeği veya TV çözünürlüğü ne
     // olursa olsun oranlar aynı kalır. Telefon düzeni ve dikey ekran bundan etkilenmez.
-    const STAND_QR_VARSAYILAN = 'https://iklim.130-61-128-190.sslip.io/';  // ziyaretçi kopyasının adresi
+    const STAND_QR_VARSAYILAN = 'https://ilkerturkay-ui.github.io/iklim-kontrol-apk/';  // öğrenci uygulaması adresi
     const STAND_DEPO = 'iklim_stand';                    // '0' = stand düzeni elle kapatıldı
     const STAND_GENISLIK_DEPO = 'iklim_stand_genislik';  // tasarım genişliği (A− / A+)
     const STAND_QR_DEPO = 'iklim_stand_qr';              // kare kod adresi (Ayarlar'dan değiştirilebilir)
