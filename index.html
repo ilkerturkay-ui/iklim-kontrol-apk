@@ -9,6 +9,8 @@
   <meta name="apple-mobile-web-app-status-bar-style" content="black" />
   <meta name="apple-mobile-web-app-title" content="DENET" />
   <link rel="manifest" href="./manifest.json" />
+  <link rel="icon" type="image/png" sizes="512x512" href="./icon-512.png" />
+  <link rel="icon" type="image/png" sizes="192x192" href="./icon-192.png" />
   <link rel="icon" type="image/svg+xml" href="./icon.svg" />
   <link rel="apple-touch-icon" href="./icon-192.png" />
   <title>DENET · Kontrollü Ortam Tarımı İklim Kontrol Platformu</title>
@@ -3195,6 +3197,22 @@ Ayd:78(05-20)  P:1013</pre>
       kripto: 'Bu ortamda kod doğrulanamıyor (güvenli bağlantı yok). Lütfen mobil uygulamayı kullanın.'
     };
 
+    function yoneticiKoduMu(ad) {
+      return /^\[?(YONETICI|YÖNETİCİ|ADMIN)\]?(\s|:|-|$)/i.test(String(ad || '').trim());
+    }
+    function yoneticiArayuzunuAc() {
+      yoneticiSurumu = true;
+      const etiket = document.getElementById('surumEtiketi');
+      if (etiket) etiket.textContent = 'v5.0.1 · Yönetici';
+      const tasima = document.getElementById('tasimaSatiri');
+      if (tasima) tasima.classList.remove('hidden');
+      dilBaslat();  // V4.9: dil düğmesi yalnız yönetici sürümünde
+    }
+    function lisansKoduDegistir() {
+      if (!lisansBilgisi || !lisansBilgisi.kimlik) return;
+      lisansEkraniGoster(lisansBilgisi.kimlik, null, true);
+    }
+
     function lisansSatiriniGuncelle() {
       const el = document.getElementById('lisansSatiri');
       if (!el || !lisansBilgisi) return;
@@ -3202,14 +3220,19 @@ Ayd:78(05-20)  P:1013</pre>
         el.textContent = 'COP31 ziyaretçi sürümü · Etkinleştirme kodu gerekmez. Demo (benzetim) verisiyle çalışır.';
         return;
       }
+      const degistirBtn = ' <button type="button" onclick="lisansKoduDegistir()" style="margin-left:6px;text-decoration:underline;cursor:pointer;font-weight:600;color:#0ea5e9;background:none;border:0;padding:0;font-size:inherit;">Kodu değiştir</button>';
       if (lisansBilgisi.yonetici) {
+        if (lisansBilgisi.kodla) {
+          el.innerHTML = `🛡️ <b>Yönetici sürümü</b> · <b>${esc(lisansBilgisi.ad)}</b> adına etkinleştirildi · Bitiş: <b>${esc(bitisMetni(lisansBilgisi.bitis))}</b> · Kurulum Kimliği: <span class="font-mono whitespace-nowrap">${esc(kimlikBicimli(lisansBilgisi.kimlik))}</span>${degistirBtn}`;
+          return;
+        }
         el.innerHTML = `🛡️ <b>Yönetici sürümü</b> · Etkinleştirme kodu gerekmez. Bu APK'yı öğrencilerle paylaşmayın. · Kurulum Kimliği: <span class="font-mono whitespace-nowrap">${esc(kimlikBicimli(lisansBilgisi.kimlik))}</span>`;
         return;
       }
       const kalanGun = lisansBilgisi.bitis === '0' ? null
         : Math.floor((new Date(+lisansBilgisi.bitis.slice(0, 4), +lisansBilgisi.bitis.slice(4, 6) - 1, +lisansBilgisi.bitis.slice(6, 8)) - new Date(etkinSimdiMs()).setHours(0, 0, 0, 0)) / 86400000);
       const uyari = kalanGun !== null && kalanGun <= 14 ? ` <b class="text-amber-500">(${kalanGun} gün kaldı)</b>` : '';
-      el.innerHTML = `🔐 Bu kopya <b>${esc(lisansBilgisi.ad)}</b> adına etkinleştirildi · Bitiş: <b>${esc(bitisMetni(lisansBilgisi.bitis))}</b>${uyari} · Kurulum Kimliği: <span class="font-mono whitespace-nowrap">${esc(kimlikBicimli(lisansBilgisi.kimlik))}</span>`;
+      el.innerHTML = `🔐 Bu kopya <b>${esc(lisansBilgisi.ad)}</b> adına etkinleştirildi · Bitiş: <b>${esc(bitisMetni(lisansBilgisi.bitis))}</b>${uyari} · Kurulum Kimliği: <span class="font-mono whitespace-nowrap">${esc(kimlikBicimli(lisansBilgisi.kimlik))}</span>${degistirBtn}`;
     }
 
     async function lisansYerelKaydet(kod) {
@@ -3217,7 +3240,9 @@ Ayd:78(05-20)  P:1013</pre>
       try { await window.Capacitor.nativePromise('WidgetKoprusu', 'lisansKaydet', { kod }); } catch (e) { /* eski APK */ }
     }
 
-    function lisansEkraniGoster(kimlik, onceki) {
+    function lisansEkraniGoster(kimlik, onceki, kapatilabilir) {
+      const eski = document.getElementById('lisansEkrani');
+      if (eski) eski.remove();
       const kok = document.createElement('div');
       kok.id = 'lisansEkrani';
       kok.className = 'fixed inset-0 z-[200000] bg-[var(--background)] overflow-y-auto';
@@ -3249,6 +3274,7 @@ Ayd:78(05-20)  P:1013</pre>
               <textarea id="lisansKod" rows="4" autocomplete="off" spellcheck="false" placeholder="Etkinleştirme kodunu buraya yapıştırın" class="w-full px-3 py-2 rounded-xl text-xs font-mono bg-[var(--background)] border border-[var(--border)] text-[var(--foreground)]"></textarea>
               <div id="lisansHata" class="text-xs font-semibold text-rose-500" role="alert"></div>
               <button type="button" id="lisansEtkinlestir" class="w-full px-3 py-2.5 rounded-xl text-sm font-bold bg-emerald-600 text-white">Etkinleştir</button>
+              ${kapatilabilir ? '<button type="button" id="lisansVazgec" class="w-full px-3 py-2 rounded-xl text-xs font-bold border border-[var(--border)] text-[var(--muted-foreground)]">Vazgeç</button>' : ''}
               <p class="text-xs text-[var(--muted-foreground)]">Etkinleştir düğmesine basarak aşağıdaki kullanım şartlarını kabul etmiş olursunuz.</p>
             </div>
             <div class="p-3 rounded-xl border border-[var(--border)] bg-[var(--background)] text-xs text-[var(--muted-foreground)] space-y-1">
@@ -3268,6 +3294,8 @@ Ayd:78(05-20)  P:1013</pre>
           const s = window.getSelection(); s.removeAllRanges(); s.addRange(r); btn.textContent = 'Seçildi';
         }
       };
+      const vazgecBtn = kok.querySelector('#lisansVazgec');
+      if (vazgecBtn) vazgecBtn.onclick = () => kok.remove();
       kok.querySelector('#lisansEtkinlestir').onclick = async () => {
         const hataEl = kok.querySelector('#lisansHata');
         const kod = kok.querySelector('#lisansKod').value;
@@ -3276,13 +3304,15 @@ Ayd:78(05-20)  P:1013</pre>
         if (!s.gecerli) { hataEl.textContent = '❌ ' + LISANS_HATA_METNI[s.hata]; return; }
         const temizKod = String(kod).replace(/\s+/g, '');
         try { localStorage.setItem(LISANS_DEPO, temizKod); } catch (e) {}
-        lisansBilgisi = { ad: s.ad, bitis: s.bitis, kimlik };
+        const yoneticiMi = yoneticiKoduMu(s.ad);
+        lisansBilgisi = yoneticiMi ? { ad: s.ad, bitis: s.bitis, kimlik, yonetici: true, kodla: true } : { ad: s.ad, bitis: s.bitis, kimlik };
         await lisansYerelKaydet(temizKod);
         kok.remove();
+        if (yoneticiMi) yoneticiArayuzunuAc();
         lisansSatiriniGuncelle();
         widgetKoprusuGuncelle();
         canliVeriyiBaslat();  // V4.7
-        pushLocalNotification('🔐 Uygulama Etkinleştirildi', `${s.ad} adına, bitiş: ${bitisMetni(s.bitis)}.`, 'bilgi');
+        pushLocalNotification(yoneticiMi ? '🛡️ Yönetici Sürümü Etkinleştirildi' : '🔐 Uygulama Etkinleştirildi', `${s.ad} adına, bitiş: ${bitisMetni(s.bitis)}.`, 'bilgi');
       };
     }
 
@@ -3357,11 +3387,7 @@ Ayd:78(05-20)  P:1013</pre>
       }
       if (yoneticiSurumu) {  // V4.5: geliştiricinin kendi APK'si
         lisansBilgisi = { ad: 'Yönetici', bitis: '0', kimlik, yonetici: true };
-        const etiket = document.getElementById('surumEtiketi');
-        if (etiket) etiket.textContent = 'v5.0.1 · Yönetici';
-        const tasima = document.getElementById('tasimaSatiri');
-        if (tasima) tasima.classList.remove('hidden');
-        dilBaslat();  // V4.9: dil düğmesi yalnız yönetici sürümünde
+        yoneticiArayuzunuAc();
         lisansSatiriniGuncelle();
         widgetKoprusuGuncelle();
         canliVeriyiBaslat();  // V4.7
@@ -3372,8 +3398,10 @@ Ayd:78(05-20)  P:1013</pre>
       if (kod) {
         const s = await lisansDogrula(kod, kimlik);
         if (s.gecerli) {
-          lisansBilgisi = { ad: s.ad, bitis: s.bitis, kimlik };
+          const yoneticiMi = yoneticiKoduMu(s.ad);
+          lisansBilgisi = yoneticiMi ? { ad: s.ad, bitis: s.bitis, kimlik, yonetici: true, kodla: true } : { ad: s.ad, bitis: s.bitis, kimlik };
           await lisansYerelKaydet(kod);  // widget/arka plan için (uygulama verisi silinmişse yeniden yazar)
+          if (yoneticiMi) yoneticiArayuzunuAc();
           lisansSatiriniGuncelle();
           widgetKoprusuGuncelle();
           canliVeriyiBaslat();  // V4.7
