@@ -3996,12 +3996,98 @@ Ayd:78(05-20)  P:1013</pre>
       state.cihazSaatFarkMs = cihazMs - (Date.now() + CIHAZ_SAAT_DILIMI_MS);
     }
     function gercekSaatiUygula() {
-      if (state.dataSource === 'sim') return;  // Demo: sürgüdeki simüle saat geçerli
       const fark = state.dataSource === 'local' ? (state.cihazSaatFarkMs || 0) : 0;
       const d = new Date(Date.now() + CIHAZ_SAAT_DILIMI_MS + fark);
+      // V5.1: güneş hesabı için bugünün tarihi (Demo'da saat sürgüden gelir, tarih gerçektir)
+      state.simYil = d.getUTCFullYear(); state.simAy = d.getUTCMonth() + 1; state.simGun = d.getUTCDate();
+      if (state.dataSource === 'sim') return;  // Demo: sürgüdeki simüle saat geçerli
       state.simHour = d.getUTCHours();
       state.simMinute = d.getUTCMinutes();
     }
+
+    // =====================================================================
+    // V5.1 (firmware 4.8.0 ile aynı): SERA GÜNEŞ REJİMİ
+    // Sera modunda gündüz/gece, enlem/boylam/mevsimden hesaplanan gün doğumu–batımıdır (manuel saatler
+    // yalnızca cihaz saati geçersizse). Aydınlatma takviyesi iki modda çalışır:
+    //   0 = Doğal ışığı izle: eşik = ldrEsik × sin(anlık yükseklik)/sin(öğle yüksekliği)
+    //       (yalnızca beklenenden karanlıksa takviye), 1 = Sabit eşik (gün doğumundan batımına).
+    // Konum/mod cihazın /json yanıtından (enlem, boylam, seraIsikModu) okunur; cihaz bağlı değilken
+    // (ThingSpeak/Demo) son bilinen değer, hiç yoksa Kırşehir kullanılır. firmware 4.8.0'dan eski
+    // cihazlar bu alanları vermez: o zaman eski (manuel saat) davranış sürer.
+    // =====================================================================
+    const gunesAyar = { enlem: 39.14, boylam: 34.17, mod: 0, destekli: true, saatGecerli: true, cihazAnlik: null };
+    try {
+      const kayit = JSON.parse(localStorage.getItem('denetGunesAyar') || 'null');
+      if (kayit && isFinite(kayit.enlem) && isFinite(kayit.boylam)) {
+        gunesAyar.enlem = kayit.enlem; gunesAyar.boylam = kayit.boylam;
+        gunesAyar.mod = kayit.mod === 1 ? 1 : 0; gunesAyar.destekli = kayit.destekli !== false;
+      }
+    } catch (e) {}
+    function gunesAyariniOku(data) {  // /json veya /api/ayar yanıtından
+      if (!data) return;
+      if (data.seraIsikModu === undefined) {
+        gunesAyar.destekli = false;
+        gunesAyar.cihazAnlik = null;
+      } else {
+        gunesAyar.destekli = true;
+        gunesAyar.mod = Number(data.seraIsikModu) === 1 ? 1 : 0;
+        if (Number.isFinite(data.enlem) && Number.isFinite(data.boylam)) { gunesAyar.enlem = data.enlem; gunesAyar.boylam = data.boylam; }
+      }
+      if (data.saatGecerli !== undefined || data.saatTahmini !== undefined) {
+        gunesAyar.saatGecerli = data.saatGecerli !== false && data.saatTahmini !== true;
+      }
+      if (typeof data.gunesRejimi === 'boolean') {
+        gunesAyar.cihazAnlik = {
+          gunesRejimi: data.gunesRejimi,
+          gunDogumuDk: Number(data.gunDogumuDk),
+          gunBatimiDk: Number(data.gunBatimiDk),
+          gunesYukseklik: typeof data.gunesYukseklik === 'number' ? data.gunesYukseklik : null,
+          etkinLdrEsik: Number(data.etkinLdrEsik),
+          seraModuBaz: typeof data.seraModu === 'boolean' ? data.seraModu : ayar.seraModu
+        };
+      }
+      try { localStorage.setItem('denetGunesAyar', JSON.stringify({ enlem: gunesAyar.enlem, boylam: gunesAyar.boylam, mod: gunesAyar.mod, destekli: gunesAyar.destekli })); } catch (e) {}
+    }
+    function gunesYilGunu(yil, ay, gun) {
+      const kum = [0, 31, 59, 90, 120, 151, 181, 212, 243, 273, 304, 334];
+      let n = kum[Math.min(12, Math.max(1, ay)) - 1] + gun;
+      if (ay > 2 && ((yil % 4 === 0 && yil % 100 !== 0) || yil % 400 === 0)) n++;
+      return n;
+    }
+    function gunesDeklinasyon(yilGunu, saatUtc) {
+      const g = 2 * Math.PI / 365 * ((yilGunu - 1) + (saatUtc - 12) / 24);
+      const zd = 229.18 * (0.000075 + 0.001868 * Math.cos(g) - 0.032077 * Math.sin(g) - 0.014615 * Math.cos(2 * g) - 0.040849 * Math.sin(2 * g));
+      const dek = 0.006918 - 0.399912 * Math.cos(g) + 0.070257 * Math.sin(g) - 0.006758 * Math.cos(2 * g) + 0.000907 * Math.sin(2 * g) - 0.002697 * Math.cos(3 * g) + 0.00148 * Math.sin(3 * g);
+      return { dek, zd };
+    }
+    function gunesHesapla(enlem, boylam, tzDk, yilGunu, dakika) {
+      const R = Math.PI / 180, mod1440 = (d) => ((d % 1440) + 1440) % 1440;
+      let { dek, zd } = gunesDeklinasyon(yilGunu, 12 - tzDk / 60);
+      const c = Math.cos(90.833 * R) / (Math.cos(enlem * R) * Math.cos(dek)) - Math.tan(enlem * R) * Math.tan(dek);
+      const s = { gunDogumuDk: 0, gunBatimiDk: 0, kutup: false, gunduz: false, yukseklik: 0, oglenYukseklik: 0 };
+      if (c > 1) { s.kutup = true; s.gunduz = false; }
+      else if (c < -1) { s.kutup = true; s.gunduz = true; }
+      else {
+        const ha = Math.acos(c) / R;
+        s.gunDogumuDk = mod1440(Math.floor(720 - 4 * (boylam + ha) - zd + tzDk + 0.5));
+        s.gunBatimiDk = mod1440(Math.floor(720 - 4 * (boylam - ha) - zd + tzDk + 0.5));
+        s.gunduz = s.gunDogumuDk <= s.gunBatimiDk
+          ? (dakika >= s.gunDogumuDk && dakika < s.gunBatimiDk)
+          : (dakika >= s.gunDogumuDk || dakika < s.gunBatimiDk);
+      }
+      ({ dek, zd } = gunesDeklinasyon(yilGunu, (dakika - tzDk) / 60));
+      const tst = dakika + zd + 4 * boylam - tzDk;
+      const cosZ = Math.max(-1, Math.min(1, Math.sin(enlem * R) * Math.sin(dek) + Math.cos(enlem * R) * Math.cos(dek) * Math.cos((tst / 4 - 180) * R)));
+      s.yukseklik = 90 - Math.acos(cosZ) / R;
+      s.oglenYukseklik = 90 - Math.abs(enlem - dek / R);
+      return s;
+    }
+    function gunesIsikKatsayisi(s) {
+      const R = Math.PI / 180;
+      if (s.oglenYukseklik <= 0 || s.yukseklik <= 0) return 0;
+      return Math.max(0, Math.min(1, Math.sin(s.yukseklik * R) / Math.sin(s.oglenYukseklik * R)));
+    }
+    function gunesSaatMetni(dk) { return `${String(Math.floor(dk / 60)).padStart(2, '0')}:${String(dk % 60).padStart(2, '0')}`; }
 
     function sensorOkuVeKararVer() {
       ayarlariDogrula();
@@ -4010,7 +4096,30 @@ Ayd:78(05-20)  P:1013</pre>
       state.kontrolYedekSensorde = false;
 
       const hr = state.simHour;
-      if (ayar.gunduzBaslamaSaati < ayar.geceBaslamaSaati) {
+      const dakika = hr * 60 + (state.simMinute || 0);
+      // V5.1 (firmware 4.8.0): sera modunda gündüz rejimi gün doğumu–batımıdır; yerel bağlantıda cihazın /json alanları esas alınır
+      const ca = (state.dataSource === 'local' && gunesAyar.cihazAnlik && gunesAyar.cihazAnlik.seraModuBaz === ayar.seraModu) ? gunesAyar.cihazAnlik : null;
+      state.gunesRejimi = ca ? ca.gunesRejimi : !!(ayar.seraModu && gunesAyar.destekli && gunesAyar.saatGecerli && state.simYil);
+      state.etkinLdrEsik = ayar.ldrEsik;
+      if (state.gunesRejimi) {
+        const gs = gunesHesapla(gunesAyar.enlem, gunesAyar.boylam, CIHAZ_SAAT_DILIMI_MS / 60000,
+          gunesYilGunu(state.simYil, state.simAy, state.simGun), dakika);
+        if (ca && ca.gunDogumuDk >= 0 && ca.gunBatimiDk >= 0) {
+          gs.gunDogumuDk = ca.gunDogumuDk;
+          gs.gunBatimiDk = ca.gunBatimiDk;
+          gs.gunduz = gs.gunDogumuDk <= gs.gunBatimiDk
+            ? (dakika >= gs.gunDogumuDk && dakika < gs.gunBatimiDk)
+            : (dakika >= gs.gunDogumuDk || dakika < gs.gunBatimiDk);
+          if (ca.gunesYukseklik !== null) gs.yukseklik = ca.gunesYukseklik;
+        }
+        state.gunesSonuc = gs;
+        state.isikAktifmi = gs.gunduz;
+        if (ca && Number.isFinite(ca.etkinLdrEsik)) {
+          state.etkinLdrEsik = Math.max(0, Math.round(ca.etkinLdrEsik));
+        } else if (gunesAyar.mod === 0) {
+          state.etkinLdrEsik = Math.max(0, Math.round(ayar.ldrEsik * gunesIsikKatsayisi(gs)));
+        }
+      } else if (ayar.gunduzBaslamaSaati < ayar.geceBaslamaSaati) {
         state.isikAktifmi = (hr >= ayar.gunduzBaslamaSaati && hr < ayar.geceBaslamaSaati);
       } else {
         state.isikAktifmi = (hr >= ayar.gunduzBaslamaSaati || hr < ayar.geceBaslamaSaati);
@@ -4091,13 +4200,13 @@ Ayd:78(05-20)  P:1013</pre>
         if (ayar.seraModu) {
           let ortamIsigi = state.isik;
           if (state.role4Acikmi && state.lambaKatkiOlculdu) {
-            const katkiUst = 100 - (ayar.ldrEsik + ayar.ldrHisterezis) - 1;
+            const katkiUst = 100 - (state.etkinLdrEsik + ayar.ldrHisterezis) - 1;
             const katki = Math.max(0, Math.min(state.lambaKatkisi, katkiUst));
             ortamIsigi -= katki;
           }
-          if (!state.role4Acikmi && state.isik < ayar.ldrEsik) {
+          if (!state.role4Acikmi && state.isik < state.etkinLdrEsik) {
             state.role4Acikmi = true;
-          } else if (state.role4Acikmi && ortamIsigi > (ayar.ldrEsik + ayar.ldrHisterezis)) {
+          } else if (state.role4Acikmi && ortamIsigi > (state.etkinLdrEsik + ayar.ldrHisterezis)) {
             state.role4Acikmi = false;
           }
         } else {
@@ -4108,8 +4217,10 @@ Ayd:78(05-20)  P:1013</pre>
       }
 
       // LDR Işık Seviyesi Uyarı Kontrolleri (Min / Düşük / Maks / Gece Sızıntısı)
-      state.ldrMinRisk = state.isikAktifmi && state.isik <= 5;
-      state.ldrLowRisk = state.isikAktifmi && state.isik > 5 && state.isik < ayar.ldrEsik;
+      // V5.1: doğal ışık modunda gün doğumu/batımına yakın beklenen ışık zaten ≤ %5 ise "ışık yok" alarmı üretilmez
+      const beklenenKaranlik = state.gunesRejimi && gunesAyar.mod === 0 && state.etkinLdrEsik <= 5;
+      state.ldrMinRisk = state.isikAktifmi && state.isik <= 5 && !beklenenKaranlik;
+      state.ldrLowRisk = state.isikAktifmi && state.isik > 5 && state.isik < state.etkinLdrEsik;
       state.ldrMaxRisk = state.isik >= 95;
       state.ldrNightLeakRisk = !state.isikAktifmi && state.isik >= 20;
 
@@ -4211,8 +4322,8 @@ Ayd:78(05-20)  P:1013</pre>
       const row2 = `${nemChar}${sol2}${saatStr}`;
 
       // V4.9 (firmware 4.7.4 ile aynı): "Ayd:34(05-21)" bitişik, basınç "P:905" sağa yaslı
-      const gStr = String(ayar.gunduzBaslamaSaati).padStart(2, '0');
-      const kStr = String(ayar.geceBaslamaSaati).padStart(2, '0');
+      const gStr = state.gunesRejimi ? String(Math.floor(state.gunesSonuc.gunDogumuDk / 60)).padStart(2, '0') : String(ayar.gunduzBaslamaSaati).padStart(2, '0');
+      const kStr = state.gunesRejimi ? String(Math.floor(state.gunesSonuc.gunBatimiDk / 60)).padStart(2, '0') : String(ayar.geceBaslamaSaati).padStart(2, '0');
       const presStr = !state.basincGecerli || isNaN(state.pres) ? "----" : String(Math.round(state.pres));
       // V4.9.2 (firmware 4.7.5 ile aynı): başta aydınlatma rölesinin (röle 4) anlık durumu: '+' açık, '.' kapalı
       const row3Sol = `${state.role4Acikmi ? '+' : '.'}Ayd:${Math.round(state.isik)}(${gStr}-${kStr})`;
@@ -4246,7 +4357,7 @@ Ayd:78(05-20)  P:1013</pre>
       }
 
       const modText = ayar.seraModu ? "Sera (Şeffaf, LDR Kontrollü)" : "Bitki Büyütme Odası (Kapalı)";
-      document.getElementById('subHeaderInfo').textContent = `Mod: ${modText}`;
+      document.getElementById('subHeaderInfo').textContent = `Mod: ${modText}` + (state.gunesRejimi ? ` · ☀ ${gunesSaatMetni(state.gunesSonuc.gunDogumuDk)}–${gunesSaatMetni(state.gunesSonuc.gunBatimiDk)}` : '');
 
       const alerts = [];
       if (!state.htuGecerli && !state.bmeGecerli) {
@@ -4298,8 +4409,8 @@ Ayd:78(05-20)  P:1013</pre>
         alerts.push(`<div class="px-3 py-1.5 rounded-xl bg-rose-600 text-white text-xs font-semibold">${ldrMinMsg}</div>`);
       } else if (state.ldrLowRisk) {
         const ldrLowMsg = ayar.seraModu
-          ? `🌥️ DÜŞÜK IŞIK SEVİYESİ (LDR: %${state.isik} < Eşik %${ayar.ldrEsik}): Doğal ışık yetersiz, R4 Ek Aydınlatma devrede.`
-          : `💡 DÜŞÜK IŞIK UYARISI (LDR: %${state.isik} < Eşik %${ayar.ldrEsik}): Kabin içi aydınlatma şiddeti hedef eşiğin altında.`;
+          ? `🌥️ DÜŞÜK IŞIK SEVİYESİ (LDR: %${state.isik} < Eşik %${state.etkinLdrEsik}${state.gunesRejimi && gunesAyar.mod === 0 ? ' · güneş konumuna göre beklenen' : ''}): Doğal ışık yetersiz, R4 Ek Aydınlatma devrede.`
+          : `💡 DÜŞÜK IŞIK UYARISI (LDR: %${state.isik} < Eşik %${state.etkinLdrEsik}): Kabin içi aydınlatma şiddeti hedef eşiğin altında.`;
         alerts.push(`<div class="px-3 py-1.5 rounded-xl bg-amber-500/95 text-slate-950 text-xs font-semibold">${ldrLowMsg}</div>`);
       } else if (state.ldrMaxRisk) {
         const ldrMaxMsg = ayar.seraModu
@@ -4351,7 +4462,7 @@ Ayd:78(05-20)  P:1013</pre>
         if (state.ldrMinRisk) {
           ldrHintEl.innerHTML = `<span class="text-rose-500 font-bold">⚠️ Minimum ışık (%${state.isik} ≤ %5): Gündüz rejiminde karanlık/lamba arızası uyarısı aktif!</span>`;
         } else if (state.ldrLowRisk) {
-          ldrHintEl.innerHTML = `<span class="text-amber-500 font-bold">⚠️ Düşük ışık (%${state.isik} &lt; Eşik %${ayar.ldrEsik}): Sera modunda R4 lamba devreye girer.</span>`;
+          ldrHintEl.innerHTML = `<span class="text-amber-500 font-bold">⚠️ Düşük ışık (%${state.isik} &lt; Eşik %${state.etkinLdrEsik}): Sera modunda R4 lamba devreye girer.</span>`;
         } else if (state.ldrMaxRisk) {
           ldrHintEl.innerHTML = `<span class="text-amber-500 font-bold">☀️ Maksimum ışık doygunluğu (%${state.isik} ≥ %95): Yüksek radyasyon uyarısı aktif!</span>`;
         } else if (state.ldrNightLeakRisk) {
@@ -4377,10 +4488,10 @@ Ayd:78(05-20)  P:1013</pre>
       document.getElementById('barHum').style.width = `${Math.min(100, Math.max(0, state.kontrolNem || 0))}%`;
 
       document.getElementById('valLight').textContent = state.isik;
-      const katkiUst = 100 - (ayar.ldrEsik + ayar.ldrHisterezis) - 1;
+      const katkiUst = 100 - ((state.etkinLdrEsik ?? ayar.ldrEsik) + ayar.ldrHisterezis) - 1;
       const effKatki = (state.role4Acikmi && ayar.seraModu) ? Math.max(0, Math.min(state.lambaKatkisi, katkiUst)) : 0;
       document.getElementById('valAmbientLight').textContent = `${Math.max(0, state.isik - effKatki)}%`;
-      document.getElementById('valLightTarget').textContent = `%${ayar.ldrEsik}–${ayar.ldrEsik + ayar.ldrHisterezis}`;  // V4.9.5: aralık olarak
+      document.getElementById('valLightTarget').textContent = `%${state.etkinLdrEsik ?? ayar.ldrEsik}–${(state.etkinLdrEsik ?? ayar.ldrEsik) + ayar.ldrHisterezis}`;  // V4.9.5: aralık olarak
       document.getElementById('ldrModeBadge').textContent = ayar.seraModu ? "LDR · Sera modu" : "LDR · Sabit oda";
       document.getElementById('barLight').style.width = `${state.isik}%`;
 
@@ -5204,6 +5315,12 @@ ${state.sensorArizaRiski ? "DİKKAT: En az bir sensör arızalı (kanopi sıcakl
           state.basincGecerli = data.basincGecerli === true;
           if (typeof data.ip === 'string' && data.ip) state.cihazIp = data.ip;  // V4.9
           if (typeof data.ag === 'string' && data.ag) state.cihazAg = data.ag;  // firmware 4.7.3+
+          if (typeof data.seraModu === 'boolean' && state.activeTab !== 'settings') {
+            ayar.seraModu = data.seraModu;
+            const smEl = document.getElementById('cfgSeraModu');
+            if (smEl) smEl.value = data.seraModu ? "1" : "0";
+          }
+          gunesAyariniOku(data);  // V5.1: firmware 4.8.0 sera güneş rejimi (konum, mod, /json alanları)
         } else {
           const res = await getWithTimeout(`${host}/`);
           if (!res.ok) throw new Error(`HTTP ${res.status}`);
@@ -5446,6 +5563,8 @@ ${state.sensorArizaRiski ? "DİKKAT: En az bir sensör arızalı (kanopi sıcakl
           const el = document.getElementById('cfgSeraModu');
           if (el) el.value = data.seraModu ? "1" : "0";
         }
+        gunesAyar.cihazAnlik = null;  // yeni ldrEsik/seraModu bir sonraki /json'a kadar anında hesaplansın
+        if (data.seraIsikModu !== undefined) gunesAyariniOku(data);
         saveCurrentProfile();
         updateUI();
         const not = farkli.length ? ` Cihaz ${farkli.length} değeri izin verilen aralığa göre düzeltti.` : '';
@@ -6423,9 +6542,11 @@ ${state.sensorArizaRiski ? "DİKKAT: En az bir sensör arızalı (kanopi sıcakl
             what: "Analog A0 pinine bağlı LDR (Light Dependent Resistor) sensörünün 0–1024 ham okumasının %0 (tam karanlık) ile %100 (maksimum aydınlık) aralığına dönüştürülmüş değeridir.",
             purpose: "Sera modunda güneş ışığı eşik değerin altına düştüğünde R4 ek aydınlatma lambasını açar. Bitki Odası modunda ise gündüz lambalarının sağlamlığını ve gece karanlık periyodunda ışık sızıntısı olup olmadığını denetler.",
             interpret: (() => {
-              if (isDay && ldr <= 5) return `🚨 DÜŞÜK IŞIK UYARISI (%${ldr}): Gündüz rejiminde olmamıza rağmen ortam karanlık! ${ayar.seraModu ? 'R4 ek aydınlatma devreye alındı.' : 'Lamba/balast arızası veya sensör kopukluğu olabilir.'}`;
+              if (state.ldrMinRisk) return `🚨 DÜŞÜK IŞIK UYARISI (%${ldr}): Gündüz rejiminde olmamıza rağmen ortam karanlık! ${ayar.seraModu ? 'R4 ek aydınlatma devreye alındı.' : 'Lamba/balast arızası veya sensör kopukluğu olabilir.'}`;
+              if (state.ldrLowRisk) return `🌥️ DÜŞÜK IŞIK SEVİYESİ (%${ldr} < Eşik %${state.etkinLdrEsik}): ${ayar.seraModu ? 'Doğal ışık beklenen eşiğin altında; R4 ek aydınlatma devrede.' : 'Kabin içi aydınlatma hedef eşiğin altında.'}`;
               if (ldr >= 95) return `☀️ MAKSİMUM IŞIK DOYGUNLUĞU (%${ldr}): Işık seviyesi üst doygunluk sınırında. Yaprak sıcaklığını (T1) ve radyasyon yükünü takip edin.`;
               if (!isDay && ldr >= 25) return `🌙 GECE IŞIK SIZINTISI (%${ldr}): Gece rejiminde ortamda ışık algılanıyor! Bitkilerin fotoperiyot (uyku) düzeninin bozulmaması için dış ışık sızıntısını kontrol edin.`;
+              if (isDay && state.gunesRejimi && gunesAyar.mod === 0 && ldr <= 5) return `🌅 GÜN DOĞUMU / BATIMI GEÇİŞİ (%${ldr}): Güneş ufka yakın olduğu için düşük doğal ışık beklenen seviyededir (etkin eşik: %${state.etkinLdrEsik}).`;
               return `✅ NORMAL AYDINLANMA (%${ldr}): Mevcut ${isDay ? 'Gündüz' : 'Gece'} rejimi ile uyumlu ışık seviyesi.`;
             })()
           },
@@ -6659,7 +6780,11 @@ ${state.sensorArizaRiski ? "DİKKAT: En az bir sensör arızalı (kanopi sıcakl
           relay4: {
             icon: "💡",
             title: "Röle 4 (D7) — Bitki Gelişim Aydınlatması (LED)",
-            sub: ayar.seraModu ? `Sera Modu (LDR Eşik: %${ayar.ldrEsik} + %${ayar.ldrHisterezis})` : `Bitki Odası Modu (${ayar.gunduzBaslamaSaati}:00 – ${ayar.geceBaslamaSaati}:00)`,
+            sub: ayar.seraModu
+              ? (state.gunesRejimi
+                ? `Sera Modu · ☀ ${gunesSaatMetni(state.gunesSonuc.gunDogumuDk)}–${gunesSaatMetni(state.gunesSonuc.gunBatimiDk)} (Etkin Eşik: %${state.etkinLdrEsik} + %${ayar.ldrHisterezis})`
+                : `Sera Modu (LDR Eşik: %${ayar.ldrEsik} + %${ayar.ldrHisterezis})`)
+              : `Bitki Odası Modu (${ayar.gunduzBaslamaSaati}:00 – ${ayar.geceBaslamaSaati}:00)`,
             val: r4 ? "🟢 AÇIK (Aydınlatma Aktif)" : "⚪ KAPALI (Karanlık)",
             what: "Fotosentetik bitki büyütme lambalarını (Grow LED / HPS) kontrol eden röledir (Pin D7).",
             purpose: "Bitki Büyütme Odası modunda gündüz saatleri boyunca kesintisiz AÇIK kalır. Sera modunda ise sadece gündüz saatlerinde güneş ışığı (LDR) alt eşiğin altına düştüğünde histerezisli olarak devreye girer.",
