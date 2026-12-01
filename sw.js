@@ -1,4 +1,4 @@
-const CACHE_NAME = 'iklim-kontrol-cache-v35';  // V5.0.1+ (kare kod varsayılanı öğrenci uygulaması adresi; önceki: v34 COP31 etiketi kaldırıldı)
+const CACHE_NAME = 'iklim-kontrol-cache-v36';  // V5.1 (sera güneş rejimi, firmware 4.8.0); önceki: v35 V5.0.1+ (kare kod varsayılanı öğrenci uygulaması adresi; önceki: v34 COP31 etiketi kaldırıldı)
 const ASSETS = [
   './',
   './index.html',
